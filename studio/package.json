@@ -1,0 +1,20 @@
+{
+  "name": "libsat-al-amir-studio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "لوحة التاجر — Sanity Studio لمتجر لبسة الأمير",
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy",
+    "seed": "sanity dataset import seed/starter.ndjson production --missing"
+  },
+  "dependencies": {
+    "@sanity/vision": "^6.26.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^6.26.0",
+    "styled-components": "^6.7.0"
+  }
+}
