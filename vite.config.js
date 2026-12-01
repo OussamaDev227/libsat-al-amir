@@ -50,8 +50,17 @@ function vercelApiInDev() {
 
 export default defineConfig(({ mode }) => {
   // Expose server-side variables (TELEGRAM_*, SANITY_*) to the dev API only.
+  // Vite re-runs this config in the same process when a .env file changes, so
+  // keys we set on a previous load must be overwritten (otherwise edits to
+  // .env.local are silently ignored). Real shell variables still win.
+  const fromFiles = (globalThis.__envKeysFromFiles ??= new Set())
   const env = loadEnv(mode, process.cwd(), '')
-  for (const [k, v] of Object.entries(env)) if (!(k in process.env)) process.env[k] = v
+  for (const [k, v] of Object.entries(env)) {
+    if (!(k in process.env) || fromFiles.has(k)) {
+      process.env[k] = v
+      fromFiles.add(k)
+    }
+  }
 
   return {
     plugins: [react(), tailwindcss(), vercelApiInDev()],
