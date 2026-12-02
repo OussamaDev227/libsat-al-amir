@@ -20,7 +20,7 @@ export default function CartDrawer() {
               <span>المجموع</span>
               <span className="num text-xl font-medium">{formatDZD(subtotal)}</span>
             </div>
-            <p className="text-xs text-stone">الدفع عند الاستلام. التوصيل يُحسب عند تأكيد الطلب.</p>
+            <p className="text-xs text-stone">الدفع عند الاستلام. سعر التوصيل يظهر عند اختيار الولاية في صفحة إتمام الطلب.</p>
             <Link to="/checkout" onClick={closeDrawer} className="btn btn-ink w-full">
               إتمام الطلب
             </Link>

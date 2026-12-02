@@ -208,6 +208,15 @@
 .sheet-start[open] { animation-name: sheet-from-right; }
 .sheet[open]::backdrop { animation: fade-in 0.3s ease; }
 
+/* Checkout total: a short bronze flash when the destination or delivery method
+   changes the amount, so the customer sees what moved. */
+@keyframes value-flash {
+  from { color: var(--color-bronze); }
+}
+.value-flash {
+  animation: value-flash 0.9s var(--ease-tailored);
+}
+
 /* Hide scrollbars on horizontal product rails but keep them scrollable */
 .rail {
   scrollbar-width: none;

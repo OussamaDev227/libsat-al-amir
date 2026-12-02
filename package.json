@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.js\"",
     "brand:assets": "python scripts/brand-assets.py",
-    "seed:generate": "node scripts/make-seed.mjs"
+    "seed:generate": "node scripts/make-seed.mjs",
+    "geo:build": "node scripts/build-geo.mjs"
   },
   "engines": {
     "node": ">=20"

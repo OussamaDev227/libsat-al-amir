@@ -1,7 +1,9 @@
-// Merchant-friendly desk layout: settings as a single document, products
-// split into useful views (all / hidden / out of stock).
+import { PackageIcon } from '@sanity/icons/Package'
 
-export const SINGLETONS = ['siteSettings']
+// Merchant-friendly desk layout: settings and delivery as single documents,
+// products split into useful views (all / hidden / out of stock).
+
+export const SINGLETONS = ['siteSettings', 'deliverySettings']
 
 export const structure = (S) =>
   S.list()
@@ -11,6 +13,11 @@ export const structure = (S) =>
         .title('إعدادات المتجر')
         .id('siteSettings')
         .child(S.document().schemaType('siteSettings').documentId('siteSettings').title('إعدادات المتجر')),
+      S.listItem()
+        .title('إدارة التوصيل')
+        .id('deliverySettings')
+        .icon(PackageIcon)
+        .child(S.document().schemaType('deliverySettings').documentId('deliverySettings').title('إدارة التوصيل')),
       S.divider(),
       S.listItem()
         .title('المنتجات')

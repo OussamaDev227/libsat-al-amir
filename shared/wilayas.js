@@ -1,26 +1,43 @@
-// Algeria's 58 wilayas (administrative division in force since 2019).
-// If the administrative map changes, edit this single list: both the checkout
-// form and the server-side order validation read from it.
-export const WILAYAS = [
-  [1, 'أدرار'], [2, 'الشلف'], [3, 'الأغواط'], [4, 'أم البواقي'], [5, 'باتنة'],
-  [6, 'بجاية'], [7, 'بسكرة'], [8, 'بشار'], [9, 'البليدة'], [10, 'البويرة'],
-  [11, 'تمنراست'], [12, 'تبسة'], [13, 'تلمسان'], [14, 'تيارت'], [15, 'تيزي وزو'],
-  [16, 'الجزائر'], [17, 'الجلفة'], [18, 'جيجل'], [19, 'سطيف'], [20, 'سعيدة'],
-  [21, 'سكيكدة'], [22, 'سيدي بلعباس'], [23, 'عنابة'], [24, 'قالمة'], [25, 'قسنطينة'],
-  [26, 'المدية'], [27, 'مستغانم'], [28, 'المسيلة'], [29, 'معسكر'], [30, 'ورقلة'],
-  [31, 'وهران'], [32, 'البيض'], [33, 'إليزي'], [34, 'برج بوعريريج'], [35, 'بومرداس'],
-  [36, 'الطارف'], [37, 'تندوف'], [38, 'تيسمسيلت'], [39, 'الوادي'], [40, 'خنشلة'],
-  [41, 'سوق أهراس'], [42, 'تيبازة'], [43, 'ميلة'], [44, 'عين الدفلى'], [45, 'النعامة'],
-  [46, 'عين تموشنت'], [47, 'غرداية'], [48, 'غليزان'], [49, 'تيميمون'], [50, 'برج باجي مختار'],
-  [51, 'أولاد جلال'], [52, 'بني عباس'], [53, 'عين صالح'], [54, 'عين قزام'], [55, 'تقرت'],
-  [56, 'جانت'], [57, 'المغير'], [58, 'المنيعة'],
-].map(([code, name]) => ({ code, name }))
+// Algeria's wilayas (69 since Law 26-06 of 2026). The list itself is generated
+// into ./geo/wilayas-data.js — see shared/geo/README.md for sources and how to
+// update it. Used by checkout, the order function and Sanity Studio.
+import { WILAYA_DATA } from './geo/wilayas-data.js'
+import { normalizeArabic, toLatinDigits } from './text.js'
 
+export const WILAYAS = WILAYA_DATA.map((w) => Object.freeze({ ...w }))
+
+const BY_CODE = new Map(WILAYAS.map((w) => [w.code, w]))
+
+/** Accepts 31, "31", "031" or "٣١". Returns the wilaya or null. */
 export function findWilaya(code) {
-  const n = Number(code)
-  return WILAYAS.find((w) => w.code === n) || null
+  const raw = toLatinDigits(code).trim()
+  if (!/^\d{1,3}$/.test(raw)) return null
+  return BY_CODE.get(Number(raw)) || null
 }
 
+export const formatWilayaCode = (code) => String(code).padStart(2, '0')
+
 export function wilayaLabel(w) {
-  return `${String(w.code).padStart(2, '0')} - ${w.name}`
+  return `${formatWilayaCode(w.code)} - ${w.name}`
+}
+
+/** Text used for forgiving search: Arabic name, aliases, Latin name and code. */
+export function wilayaSearchText(w) {
+  return normalizeArabic([w.name, ...(w.aliases || []), w.latin, w.code, formatWilayaCode(w.code)].join(' '))
+}
+
+/**
+ * Filters wilayas by Arabic/Latin name or code. A query made only of digits
+ * matches the code exactly first ("3" → 03 الأغواط before 30, 31…).
+ */
+export function searchWilayas(query, list = WILAYAS) {
+  const q = normalizeArabic(query)
+  if (!q) return list
+  if (/^\d+$/.test(q)) {
+    const n = Number(q)
+    const exact = list.filter((w) => w.code === n)
+    const prefix = list.filter((w) => w.code !== n && formatWilayaCode(w.code).startsWith(q))
+    return [...exact, ...prefix]
+  }
+  return list.filter((w) => wilayaSearchText(w).includes(q))
 }

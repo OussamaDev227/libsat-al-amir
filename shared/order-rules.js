@@ -2,41 +2,16 @@
 // /api/orders function (authoritative validation). The server never trusts
 // prices, names or stock sent by the browser: it only accepts ids, sizes,
 // colors and quantities, then re-reads everything from the catalog.
-import { cleanText, toLatinDigits } from './text.js'
-import { normalizeAlgerianPhone } from './phone.js'
-import { findWilaya } from './wilayas.js'
+// Customer/destination validation lives in customer-rules.js (it needs the
+// commune dataset, which must stay out of the main bundle).
+import { cleanText } from './text.js'
 
 export const LIMITS = {
   maxLines: 20,
   maxQtyPerLine: 10,
   name: [3, 80],
-  commune: [2, 60],
   address: [8, 220],
   notes: 500,
-}
-
-export function validateCustomer(input = {}) {
-  const errors = {}
-  const value = {
-    fullName: cleanText(input.fullName, { max: LIMITS.name[1] }),
-    phone: normalizeAlgerianPhone(input.phone),
-    wilaya: findWilaya(toLatinDigits(input.wilaya)),
-    commune: cleanText(input.commune, { max: LIMITS.commune[1] }),
-    address: cleanText(input.address, { max: LIMITS.address[1] }),
-    notes: cleanText(input.notes, { max: LIMITS.notes, multiline: true }),
-  }
-
-  if (value.fullName.length < LIMITS.name[0]) errors.fullName = 'اكتب الاسم الكامل (3 أحرف على الأقل).'
-  else if (!/\p{L}/u.test(value.fullName)) errors.fullName = 'الاسم يجب أن يحتوي على حروف.'
-
-  if (!String(input.phone ?? '').trim()) errors.phone = 'رقم الهاتف مطلوب لتأكيد الطلب.'
-  else if (!value.phone) errors.phone = 'رقم غير صالح. مثال: 0555 12 34 56'
-
-  if (!value.wilaya) errors.wilaya = 'اختر الولاية.'
-  if (value.commune.length < LIMITS.commune[0]) errors.commune = 'اكتب اسم البلدية.'
-  if (value.address.length < LIMITS.address[0]) errors.address = 'اكتب العنوان بالتفصيل: الحي، الشارع، رقم المنزل.'
-
-  return { value, errors, ok: Object.keys(errors).length === 0 }
 }
 
 /** Structural validation of the cart lines sent by the client. */

@@ -10,3 +10,6 @@ studio/.sanity
 studio/.env
 *.log
 .DS_Store
+
+.vercel
+.env*

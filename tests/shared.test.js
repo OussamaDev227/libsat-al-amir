@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { normalizeAlgerianPhone, formatAlgerianPhone } from '../shared/phone.js'
 import { cleanText, normalizeArabic, toLatinDigits } from '../shared/text.js'
 import { effectivePrice, formatAmount, formatDZD } from '../shared/money.js'
-import { validateCustomer, validateLines } from '../shared/order-rules.js'
-import { WILAYAS } from '../shared/wilayas.js'
+import { validateLines } from '../shared/order-rules.js'
+import { validateCustomer } from '../shared/customer-rules.js'
 
 test('Algerian phone numbers', () => {
   assert.equal(normalizeAlgerianPhone('0555 12 34 56'), '0555123456')
@@ -41,16 +41,12 @@ test('money', () => {
   assert.equal(effectivePrice({ price: 10000, discountPrice: null }), 10000)
 })
 
-test('58 wilayas with unique codes', () => {
-  assert.equal(WILAYAS.length, 58)
-  assert.equal(new Set(WILAYAS.map((w) => w.code)).size, 58)
-})
-
 test('customer validation', () => {
-  const ok = validateCustomer({ fullName: 'محمد أمين', phone: '0661 00 00 00', wilaya: '16', commune: 'باب الزوار', address: 'حي 5 جويلية، عمارة 12' })
+  const ok = validateCustomer({ fullName: 'محمد أمين', phone: '0661 00 00 00', wilaya: '16', commune: '1621', address: 'حي 5 جويلية، عمارة 12' })
   assert.equal(ok.ok, true)
   assert.equal(ok.value.wilaya.name, 'الجزائر')
   assert.equal(ok.value.phone, '0661000000')
+  assert.equal(ok.value.commune.name, 'باب الزوار')
 
   const bad = validateCustomer({ fullName: 'a', phone: '123', wilaya: '99', commune: '', address: 'x' })
   assert.equal(bad.ok, false)

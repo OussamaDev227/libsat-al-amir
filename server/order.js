@@ -2,7 +2,8 @@
 import { randomInt } from 'node:crypto'
 import { effectivePrice, formatAmount } from '../shared/money.js'
 import { formatAlgerianPhone } from '../shared/phone.js'
-import { wilayaLabel } from '../shared/wilayas.js'
+import { METHODS } from '../shared/delivery.js'
+import { findWilaya, formatWilayaCode } from '../shared/wilayas.js'
 
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ' // no 0/O/1/I confusion on the phone
 
@@ -19,7 +20,7 @@ export function createOrderNumber(date = new Date()) {
 
 /**
  * Re-prices the requested lines against the catalog.
- * Returns { ok, lines, total } or { ok:false, error, problems }.
+ * Returns { ok, lines, total } (total = products only, before delivery) or { ok:false, error, problems }.
  */
 export function priceOrder(requested, catalog) {
   const lines = []
@@ -71,29 +72,46 @@ export function priceOrder(requested, catalog) {
   return { ok: true, lines, total }
 }
 
-/** Builds the plain-text Telegram notification in the merchant's format. */
-export function buildOrderMessage({ orderNumber, customer, lines, total, demo = false }) {
+const dzd = (n) => `${formatAmount(n)} دج`
+
+/**
+ * Builds the plain-text Telegram notification in the merchant's format.
+ * Every value comes from server-validated data: the customer as normalized by
+ * validateCustomer, lines re-priced from the catalog, and the delivery fee
+ * from the published delivery settings.
+ */
+export function buildOrderMessage({ orderNumber, customer, delivery, lines, subtotal, total, demo = false }) {
+  const w = customer.wilaya
+  const parent = w.parent ? findWilaya(w.parent) : null
   const out = []
   if (demo) out.push('🧪 طلب تجريبي (كتالوج العرض، ليس منتجاً حقيقياً)', '')
   out.push('👑 لبسة الأمير – طلب جديد', '')
   out.push(`رقم الطلب: #${orderNumber}`, '')
   out.push('معلومات الزبون:')
   out.push(`الاسم: ${customer.fullName}`)
-  out.push(`رقم الهاتف: ${formatAlgerianPhone(customer.phone)}`)
-  out.push(`الولاية: ${wilayaLabel(customer.wilaya)}`)
-  out.push(`البلدية: ${customer.commune}`)
+  out.push(`الهاتف: ${formatAlgerianPhone(customer.phone)}`)
+  out.push(`الولاية: ${w.name}`)
+  out.push(`رمز الولاية: ${formatWilayaCode(w.code)}`)
+  if (parent) out.push(`(ولاية جديدة، كانت تابعة لولاية ${formatWilayaCode(parent.code)} - ${parent.name})`)
+  out.push(`البلدية: ${customer.commune.name}`)
   out.push(`العنوان: ${customer.address}`, '')
-  out.push('تفاصيل الطلب:')
+  out.push('معلومات التوصيل:')
+  out.push(`طريقة التوصيل: ${METHODS[delivery.method].short}`)
+  out.push(`سعر التوصيل: ${dzd(delivery.price)}`, '')
+  out.push('تفاصيل المنتجات:')
   for (const l of lines) {
     out.push(`- ${l.name}${l.sku ? ` (${l.sku})` : ''}`)
     out.push(`  المقاس: ${l.size}`)
-    out.push(`  اللون: ${l.color || '—'}`)
+    if (l.color) out.push(`  اللون: ${l.color}`)
     out.push(`  الكمية: ${l.quantity}`)
-    out.push(`  السعر: ${formatAmount(l.unitPrice)} DZD${l.quantity > 1 ? ` × ${l.quantity} = ${formatAmount(l.lineTotal)} DZD` : ''}`)
+    out.push(`  السعر: ${dzd(l.unitPrice)}${l.quantity > 1 ? ` × ${l.quantity} = ${dzd(l.lineTotal)}` : ''}`)
   }
   out.push('')
-  out.push(`المجموع: ${formatAmount(total)} DZD`)
-  out.push('الدفع: عند الاستلام (التوصيل غير محسوب)', '')
+  out.push('ملخص الحساب:')
+  out.push(`مجموع المنتجات: ${dzd(subtotal)}`)
+  out.push(`التوصيل: ${dzd(delivery.price)}`)
+  out.push(`المجموع النهائي: ${dzd(total)}`, '')
+  out.push('طريقة الدفع: الدفع عند الاستلام', '')
   out.push(`ملاحظات إضافية: ${customer.notes || 'لا توجد'}`, '')
   out.push('⚠️ المخزون غير محجوز تلقائياً. تأكد من توفر القطع قبل تأكيد الطلب مع الزبون.')
   return out.join('\n')

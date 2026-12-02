@@ -1,8 +1,8 @@
 // Authoritative catalog reads for the order function. Prices, names, stock and
 // availability always come from here — never from the browser.
-import { createClient } from '@sanity/client'
 import { DEMO_PRODUCTS } from '../shared/demo-catalog.js'
 import { serverEnv } from './env.js'
+import { sanityServerClient as getClient } from './sanity.js'
 
 const ORDER_PRODUCTS_QUERY = /* groq */ `
 *[_type == "product" && _id in $ids && isActive == true && category->isActive != false]{
@@ -11,22 +11,6 @@ const ORDER_PRODUCTS_QUERY = /* groq */ `
   "sizes": sizes[]{label, stock},
   "colors": colors[]{name}
 }`
-
-let client = null
-
-function getClient(env) {
-  if (!client) {
-    client = createClient({
-      projectId: env.sanityProjectId,
-      dataset: env.sanityDataset,
-      apiVersion: env.sanityApiVersion,
-      useCdn: false, // fresh prices and stock for orders
-      perspective: 'published',
-      token: env.sanityReadToken || undefined,
-    })
-  }
-  return client
-}
 
 export function isDemoCatalog(env = serverEnv()) {
   return !env.sanityProjectId

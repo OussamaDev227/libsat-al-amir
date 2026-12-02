@@ -11,6 +11,8 @@
     "seed": "sanity dataset import seed/starter.ndjson production --missing"
   },
   "dependencies": {
+    "@sanity/icons": "^5.4.0",
+    "@sanity/ui": "^4.4.14",
     "@sanity/vision": "^6.26.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

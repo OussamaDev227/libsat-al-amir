@@ -1,5 +1,11 @@
-// Sends the order to the Vercel function. Only ids, sizes, colors and
-// quantities are sent: the server re-reads prices and stock from Sanity.
+// Sends the order to the Vercel function. Only ids, sizes, colors, quantities,
+// the destination and the delivery METHOD are sent. The server re-reads product
+// prices, stock and the delivery fee from Sanity.
+//
+// `delivery.fee` and `expected.subtotal` are what the customer SAW. The server
+// does not use them to price the order: it only compares them with its own
+// calculation and refuses (code "price_changed") to charge anything different
+// without the customer's confirmation.
 
 export function newSubmissionId() {
   if (globalThis.crypto?.randomUUID) return crypto.randomUUID()
@@ -7,10 +13,10 @@ export function newSubmissionId() {
 }
 
 /**
- * Returns { ok:true, orderNumber, total, lines } or
- * { ok:false, status, error, fields?, problems?, code? } — never throws.
+ * Returns { ok:true, orderNumber, subtotal, deliveryFee, total, delivery, destination, lines } or
+ * { ok:false, status, error, code?, fields?, problems?, quote?, shown?, methods? }. Never throws.
  */
-export async function submitOrder({ customer, items, submissionId, startedAt, website }) {
+export async function submitOrder({ customer, delivery, expectedSubtotal, items, submissionId, startedAt, website }) {
   let res
   try {
     res = await fetch('/api/orders', {
@@ -21,6 +27,8 @@ export async function submitOrder({ customer, items, submissionId, startedAt, we
         startedAt,
         website,
         customer,
+        delivery,
+        expected: { subtotal: expectedSubtotal },
         items: items.map((i) => ({ productId: i.productId, size: i.size, color: i.color, quantity: i.quantity })),
       }),
     })
@@ -41,5 +49,8 @@ export async function submitOrder({ customer, items, submissionId, startedAt, we
     fields: data?.fields,
     problems: data?.problems,
     code: data?.code,
+    quote: data?.quote,
+    shown: data?.shown,
+    methods: data?.methods,
   }
 }
